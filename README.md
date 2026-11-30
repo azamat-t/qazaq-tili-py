@@ -1,55 +1,132 @@
 # qazaq-tili
 
-Kazakh noun inflection for Python: add grammatical case (септік) and plural
-(көптік) suffixes with correct vowel harmony, and detect the case of an
-inflected word.
+Склонение казахских слов по падежам (септіктер) и определение падежа по окончанию. Без зависимостей, Python 3.8+.
 
-## Install
+[Инструкция на казахском](docs/kz.md)
+
+[Инструкция на английском](docs/en.md)
+
+```python
+jalgau('Алмас', 'b')               # 'Алмасқа'
+jalgau('кітап', 'sh', koptik=True)  # 'кітаптардан'
+get_jalgau('Серіктің')             # {'septik': 'Ілік', 'latin': 'Ilik', 'key': 'i', 'code': 1}
+```
+
+## Установка
 
 ```bash
 pip install qazaq-tili
 ```
 
-For local development:
+## Подключение
+
+```python
+from qazaq_tili import jalgau, get_jalgau
+# или вместе с перечислением падежей
+from qazaq_tili import jalgau, get_jalgau, Septik
+```
+
+Пакет устанавливается как `qazaq-tili`, а импортируется как `qazaq_tili` (через подчёркивание).
+
+## Падежи
+
+Падеж можно указать числом, строковым ключом или значением `Septik`:
+
+| Код |  Ключ  | `Septik`            | Название | Latin    | Аналог в русском          | Вопросы                | Окончания                        |
+| :-: | :----: | ------------------- | -------- | -------- | ------------------------- | ---------------------- | -------------------------------- |
+| `0` | `'a'`  | `Septik.ATAU`       | Атау     | Atau     | Именительный              | кім? не?               | —                                |
+| `1` | `'i'`  | `Septik.ILIK`       | Ілік     | Ilik     | Родительный               | кімнің? ненің?         | -ның/-нің, -дың/-дің, -тың/-тің  |
+| `2` | `'b'`  | `Septik.BARYS`      | Барыс    | Barys    | Дательно-направительный   | кімге? неге? қайда?    | -ға/-ге, -қа/-ке, -на/-не, -а/-е |
+| `3` | `'t'`  | `Septik.TABYS`      | Табыс    | Tabys    | Винительный               | кімді? нені?           | -ны/-ні, -ды/-ді, -ты/-ті, -н    |
+| `4` | `'j'`  | `Septik.JATYS`      | Жатыс    | Jatys    | Местный                   | кімде? неде? қайда?    | -да/-де, -та/-те, -нда/-нде      |
+| `5` | `'sh'` | `Septik.SHYGYS`     | Шығыс    | Shygys   | Исходный                  | кімнен? неден? қайдан? | -дан/-ден, -тан/-тен, -нан/-нен  |
+| `6` | `'k'`  | `Septik.KOMEKTES`   | Көмектес | Komektes | Творительный / совместный | кіммен? немен?         | -мен, -бен, -пен                 |
+
+## `jalgau(word, septik=0, koptik=False)`
+
+Ставит слово в нужный падеж. Окончание (твёрдое или мягкое) подбирается автоматически.
+
+| Параметр | Тип                      | Описание                                                                     |
+| -------- | ------------------------ | ---------------------------------------------------------------------------- |
+| `word`   | `str`                    | Слово в начальной форме                                                      |
+| `septik` | `int \| str \| Septik`   | Падеж: `0–6`, `'a'`, `'i'`, `'b'`, `'t'`, `'j'`, `'sh'`, `'k'` или `Septik` |
+| `koptik` | `bool`                   | `True` — добавить множественное число                                        |
+
+```python
+jalgau('қала', 'j')            # 'қалада'
+jalgau('мектеп', 'b')          # 'мектепке'
+jalgau('Әлия', 'i')            # 'Әлияның'
+jalgau('Айгүл', 'k')           # 'Айгүлмен'
+jalgau('Мұрат', 2)             # 'Мұратқа'
+jalgau('Серік', Septik.ILIK)   # 'Серіктің'
+```
+
+Множественное число:
+
+```python
+jalgau('кітап', koptik=True)         # 'кітаптар'
+jalgau('кітап', 'i', koptik=True)    # 'кітаптардың'
+jalgau('адам', 'b', koptik=True)     # 'адамдарға'
+jalgau('мектеп', 'j', koptik=True)   # 'мектептерде'
+```
+
+## `get_jalgau(source_word, target_word=None)`
+
+Определяет падеж слова по окончанию. Возвращает словарь:
+
+```python
+get_jalgau('Серіктің')  # {'septik': 'Ілік',  'latin': 'Ilik',   'key': 'i',  'code': 1}
+get_jalgau('қаладан')   # {'septik': 'Шығыс', 'latin': 'Shygys', 'key': 'sh', 'code': 5}
+get_jalgau('Серік')     # {'septik': 'Атау',  'latin': 'Atau',   'key': 'a',  'code': 0}
+```
+
+Если передать второе слово, функция вернёт его в том же падеже:
+
+```python
+get_jalgau('Серіктің', 'Алмаз')  # 'Алмаздың'
+get_jalgau('мектепте', 'қала')   # 'қалада'
+get_jalgau('Айгүлге', 'Мұрат')   # 'Мұратқа'
+```
+
+## Примеры использования
+
+```python
+from qazaq_tili import jalgau
+
+# Текст уведомления
+msg = f"{jalgau('Алмас', 'sh')} {jalgau('Серік', 'b')} 5000 ₸ аударылды"
+# 'Алмастан Серікке 5000 ₸ аударылды'
+
+# Все формы слова
+forms = [jalgau('қала', k) for k in ['a', 'i', 'b', 't', 'j', 'sh', 'k']]
+# ['қала', 'қаланың', 'қалаға', 'қаланы', 'қалада', 'қаладан', 'қаламен']
+```
+
+## Ошибки
+
+- `TypeError` — если `word` или `source_word` не строка.
+- `ValueError` — если передан неизвестный падеж: например `7`, `'x'`, строка `'1'` вместо числа `1` или `True`.
+
+```python
+try:
+    jalgau('қала', 7)
+except ValueError as e:
+    print(e)  # Invalid septik value. Allowed: 0-6 or 'a', 'i', 'b', 't', 'j', 'sh', 'k'.
+```
+
+## Полезно знать
+
+- Передавайте в `jalgau` слово в начальной форме, без лишних пробелов (используйте `.strip()`).
+- Окончание всегда добавляется в нижнем регистре: `jalgau('АЛМАС', 'i')` → `'АЛМАСтың'`.
+- `get_jalgau` определяет падеж только по окончанию. Поэтому слово в начальной форме с похожим окончанием может быть распознано неверно: например, `get_jalgau('Қазақстан')` → Шығыс.
+
+## Разработка
 
 ```bash
 pip install -e ".[dev]"
 pytest
 ```
 
-## Usage
-
-```python
-from qazaq_tili import jalgau, get_jalgau, Septik
-
-jalgau("Серік", 1)               # 'Серіктің'   (Ілік)
-jalgau("кітап", "b")             # 'кітапқа'    (Барыс)
-jalgau("бала", Septik.SHYGYS)    # 'баладан'    (Шығыс)
-jalgau("бала", koptik=True)      # 'балалар'
-jalgau("бала", 1, koptik=True)   # 'балалардың'
-
-get_jalgau("Серіктің")
-# {'septik': 'Ілік', 'latin': 'Ilik', 'key': 'i', 'code': 1}
-
-get_jalgau("Серіктің", "Алмаз")  # 'Алмаздың' (same case applied to another word)
-```
-
-### Cases
-
-| code | key  | Septik     | Name     |
-|------|------|------------|----------|
-| 0    | `a`  | `ATAU`     | Атау     |
-| 1    | `i`  | `ILIK`     | Ілік     |
-| 2    | `b`  | `BARYS`    | Барыс    |
-| 3    | `t`  | `TABYS`    | Табыс    |
-| 4    | `j`  | `JATYS`    | Жатыс    |
-| 5    | `sh` | `SHYGYS`   | Шығыс    |
-| 6    | `k`  | `KOMEKTES` | Көмектес |
-
-`jalgau` raises `TypeError` if the word is not a string and `ValueError` for an
-unknown case. Case detection in `get_jalgau` is suffix-based, so a bare word
-that happens to end like a suffix can be misread.
-
-## License
+## Лицензия
 
 MIT
