@@ -41,8 +41,8 @@ classifiers = [
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/yourusername/my-awesome-package"
-"Bug Tracker" = "https://github.com/yourusername/my-awesome-package/issues"
+"Homepage" = "https://github.com/azamat-t/qazaq-tili-py"
+"Bug Tracker" = "https://github.com/azamat-t/qazaq-tili-py/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
